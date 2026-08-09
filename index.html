@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>鋼琴 Chord 自彈自唱助手 V1</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --surface: #ffffff;
+      --page: #f1f5f9;
+      --line: #cbd5e1;
+      --left: #2563eb;
+      --left-soft: #dbeafe;
+      --right: #e11d48;
+      --right-soft: #ffe4e6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--page);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans HK", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: min(900px, 100%);
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(30px, env(safe-area-inset-bottom));
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      text-align: center;
+      font-size: clamp(64px, 14vw, 104px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .chord-picker {
+      margin-top: 14px;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgb(15 23 42 / 0.08);
+    }
+
+    .quick-panel {
+      margin-bottom: 14px;
+      padding: 14px;
+      background: var(--surface);
+      border-radius: 18px;
+      box-shadow: 0 8px 25px rgb(15 23 42 / 0.08);
+    }
+
+    .quick-panel h2 { margin: 0 0 10px; font-size: 18px; }
+
+    .quick-search {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .quick-search input {
+      min-width: 0;
+      min-height: 54px;
+      padding: 0 16px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .quick-search input:focus { outline: 3px solid #fbbf24; outline-offset: 1px; border-color: var(--ink); }
+    .quick-search button { min-width: 82px; color: #fff; background: var(--ink); border-color: var(--ink); }
+    .search-message { min-height: 22px; margin: 7px 2px 0; color: #b91c1c; font-size: 15px; font-weight: 700; }
+
+    .chord-picker summary { cursor: pointer; font-size: 18px; font-weight: 800; }
+    .chord-picker[open] summary { margin-bottom: 13px; }
+    .picker-group + .picker-group { margin-top: 11px; }
+    .root-buttons, .type-buttons { display: grid; gap: 7px; }
+    .root-buttons { grid-template-columns: repeat(6, 1fr); }
+    .type-buttons { grid-template-columns: repeat(5, 1fr); }
+    .chord-picker button { min-height: 48px; font-size: 17px; }
+    .chord-picker button[aria-pressed="true"] { color: #fff; background: var(--ink); border-color: var(--ink); }
+
+    .hands {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .hand-card {
+      padding: 18px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgb(15 23 42 / 0.08);
+    }
+
+    .hand-card h2 {
+      margin: 0 0 14px;
+      font-size: 21px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    button {
+      min-height: 54px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 19px;
+      font-weight: 750;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+    .left button[aria-pressed="true"] { color: #fff; background: var(--left); border-color: var(--left); }
+    .right button[aria-pressed="true"] { color: #fff; background: var(--right); border-color: var(--right); }
+
+    .notes {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 70px;
+      margin-top: 12px;
+      padding: 10px 6px 0;
+      text-align: center;
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 780;
+      white-space: nowrap;
+    }
+
+    .left .notes { color: var(--left); }
+    .right .notes { color: var(--right); }
+
+    .keyboard-card {
+      margin-top: 14px;
+      padding: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgb(15 23 42 / 0.08);
+    }
+
+    .legend {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      font-weight: 750;
+    }
+
+    .legend span { display: inline-flex; gap: 7px; align-items: center; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; }
+    .dot.left-dot { background: var(--left); }
+    .dot.right-dot { background: var(--right); }
+
+    .keyboard-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+      overscroll-behavior-inline: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .keyboard {
+      --white-key-width: 40px;
+      position: relative;
+      width: calc(var(--white-key-width) * 22);
+      height: 230px;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .white-keys { display: flex; height: 100%; }
+
+    .key {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      border: 1px solid #64748b;
+    }
+
+    .white-key {
+      width: var(--white-key-width);
+      flex: 0 0 var(--white-key-width);
+      height: 100%;
+      padding-bottom: 10px;
+      background: #fff;
+      border-radius: 0 0 6px 6px;
+    }
+
+    .black-key {
+      position: absolute;
+      z-index: 3;
+      top: 0;
+      width: calc(var(--white-key-width) * 0.625);
+      height: 145px;
+      color: #fff;
+      background: #111827;
+      border: 1px solid #020617;
+      border-radius: 0 0 5px 5px;
+      transform: translateX(-50%);
+    }
+
+    .key.left-active { box-shadow: inset 0 -18px 0 var(--left-soft); }
+    .key.right-active { box-shadow: inset 0 -18px 0 var(--right-soft); }
+    .key.left-active.right-active { box-shadow: inset 0 -9px 0 var(--right-soft), inset 0 -18px 0 var(--left-soft); }
+    .black-key.left-active { background: #172554; box-shadow: inset 0 -18px 0 var(--left); }
+    .black-key.right-active { background: #4c0519; box-shadow: inset 0 -18px 0 var(--right); }
+    .black-key.left-active.right-active { background: #261133; box-shadow: inset 0 -9px 0 var(--right), inset 0 -18px 0 var(--left); }
+
+    .key-name {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.72;
+    }
+
+    .black-key .key-name { bottom: 7px; }
+
+    .badges {
+      position: absolute;
+      z-index: 5;
+      top: auto;
+      bottom: 30px;
+      left: 50%;
+      display: flex;
+      gap: 3px;
+      transform: translateX(-50%);
+    }
+
+    .black-key .badges { bottom: 29px; }
+
+    .badge {
+      display: none;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 850;
+      box-shadow: 0 1px 4px rgb(15 23 42 / 0.28);
+    }
+
+    .left-active .badge-left { display: grid; background: var(--left); }
+    .right-active .badge-right { display: grid; background: var(--right); }
+
+    @media (max-width: 650px) {
+      main { padding-inline: 12px; }
+      h1 { margin-bottom: 16px; }
+      .hands { grid-template-columns: 1fr; gap: 12px; }
+      .root-buttons { grid-template-columns: repeat(4, 1fr); }
+      .type-buttons { grid-template-columns: repeat(5, 1fr); }
+      .chord-picker button { min-height: 50px; padding-inline: 3px; font-size: 15px; }
+      .hand-card, .keyboard-card, .quick-panel, .chord-picker { border-radius: 17px; }
+      .hand-card { padding: 15px; }
+      .notes { min-height: 58px; }
+      .keyboard-card { padding: 15px 10px 10px; }
+      .keyboard { --white-key-width: min(19px, calc((100vw - 44px) / 22)); height: 190px; }
+      .black-key { height: 119px; }
+      .badge { width: 17px; height: 17px; font-size: 10px; }
+      .badges { gap: 1px; bottom: 27px; }
+      .key-name { font-size: 9px; }
+      .black-key .key-name { display: none; }
+    }
+
+    @media (min-width: 651px) and (max-width: 900px) {
+      .keyboard { --white-key-width: min(36px, calc((100vw - 68px) / 22)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="chord-name">C</h1>
+
+    <section class="quick-panel" aria-labelledby="search-title">
+      <h2 id="search-title">快速輸入 Chord</h2>
+      <form class="quick-search" id="chord-search" role="search">
+        <input id="chord-query" list="chord-options" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入 Chord，例如 Bm7" aria-label="快速輸入 Chord">
+        <button type="submit">載入</button>
+        <datalist id="chord-options"></datalist>
+      </form>
+      <div class="search-message" id="search-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="hands" aria-label="左右手選擇">
+      <div class="hand-card left">
+        <h2>LEFT</h2>
+        <div class="buttons" role="group" aria-label="左手模式">
+          <button type="button" data-hand="left" data-mode="151" aria-pressed="true">151</button>
+          <button type="button" data-hand="left" data-mode="15" aria-pressed="false">15</button>
+          <button type="button" data-hand="left" data-mode="1" aria-pressed="false">1</button>
+        </div>
+        <div class="notes" id="left-notes" aria-live="polite">C – G – C</div>
+      </div>
+
+      <div class="hand-card right">
+        <h2>RIGHT</h2>
+        <div class="buttons" role="group" aria-label="右手模式">
+          <button type="button" data-hand="right" data-mode="351" aria-pressed="true">351</button>
+          <button type="button" data-hand="right" data-mode="513" aria-pressed="false">513</button>
+          <button type="button" data-hand="right" data-mode="135" aria-pressed="false">135</button>
+        </div>
+        <div class="notes" id="right-notes" aria-live="polite">E – G – C</div>
+      </div>
+    </section>
+
+    <section class="keyboard-card" aria-label="琴鍵圖">
+      <div class="legend" aria-label="標示說明">
+        <span><i class="dot left-dot"></i>L = Left Hand</span>
+        <span><i class="dot right-dot"></i>R = Right Hand</span>
+      </div>
+      <div class="keyboard-scroll">
+        <div class="keyboard" id="keyboard" role="img" aria-label="鋼琴琴鍵，藍色 L 是左手，紅色 R 是右手"></div>
+      </div>
+    </section>
+
+    <details class="chord-picker">
+      <summary>Root / Type 選擇</summary>
+      <div class="picker-group root-buttons" role="group" aria-label="選擇 Root">
+        <button type="button" data-root="C" aria-pressed="true">C</button>
+        <button type="button" data-root="C#" aria-pressed="false">C#</button>
+        <button type="button" data-root="D" aria-pressed="false">D</button>
+        <button type="button" data-root="Eb" aria-pressed="false">Eb</button>
+        <button type="button" data-root="E" aria-pressed="false">E</button>
+        <button type="button" data-root="F" aria-pressed="false">F</button>
+        <button type="button" data-root="F#" aria-pressed="false">F#</button>
+        <button type="button" data-root="G" aria-pressed="false">G</button>
+        <button type="button" data-root="Ab" aria-pressed="false">Ab</button>
+        <button type="button" data-root="A" aria-pressed="false">A</button>
+        <button type="button" data-root="Bb" aria-pressed="false">Bb</button>
+        <button type="button" data-root="B" aria-pressed="false">B</button>
+      </div>
+      <div class="picker-group type-buttons" role="group" aria-label="選擇 Type">
+        <button type="button" data-type="Major" aria-pressed="true">Major</button>
+        <button type="button" data-type="Minor" aria-pressed="false">Minor</button>
+        <button type="button" data-type="Dominant 7" aria-pressed="false">7</button>
+        <button type="button" data-type="Minor 7" aria-pressed="false">m7</button>
+        <button type="button" data-type="Major 7" aria-pressed="false">maj7</button>
+      </div>
+    </details>
+  </main>
+
+  <script src="chord-data.js"></script>
+  <script src="app-config.js"></script>
+  <script>
+    const state = { root: "C", type: "Major", left: "151", right: "351" };
+    const whitePattern = ["C", "D", "E", "F", "G", "A", "B"];
+    const blackAfter = { C: "C#", D: "D#", F: "F#", G: "G#", A: "A#" };
+    const pitchClasses = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, Fb: 4, "E#": 5, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11, "B#": 0 };
+    const pitchNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const blackLabels = { "C#": "C#/Db", "D#": "D#/Eb", "F#": "F#/Gb", "G#": "G#/Ab", "A#": "A#/Bb" };
+    const typeSuffix = { Major: "", Minor: "m", "Dominant 7": "7", "Minor 7": "m7", "Major 7": "maj7" };
+    const keyboard = document.querySelector("#keyboard");
+    const whiteKeys = document.createElement("div");
+    whiteKeys.className = "white-keys";
+    keyboard.append(whiteKeys);
+
+    for (let octave = 2; octave <= 4; octave += 1) {
+      whitePattern.forEach((note, index) => {
+        const keyName = `${note}${octave}`;
+        whiteKeys.insertAdjacentHTML("beforeend", keyMarkup(keyName, "white-key"));
+        if (blackAfter[note]) {
+          const whiteIndex = (octave - 2) * 7 + index + 1;
+          const blackName = `${blackAfter[note]}${octave}`;
+          keyboard.insertAdjacentHTML("beforeend", keyMarkup(blackName, "black-key", whiteIndex));
+        }
+      });
+    }
+    whiteKeys.insertAdjacentHTML("beforeend", keyMarkup("C5", "white-key"));
+
+    function keyMarkup(name, className, left) {
+      const style = left ? ` style="left:calc(var(--white-key-width) * ${left})"` : "";
+      return `<div class="key ${className}" data-key="${name}"${style}>
+        <span class="badges"><span class="badge badge-left">L</span><span class="badge badge-right">R</span></span>
+        <span class="key-name">${blackLabels[name.replace(/\d/, "")] || name.replace(/\d/, "")}</span>
+      </div>`;
+    }
+
+    function chordKey() {
+      return `${state.root}${typeSuffix[state.type]}`;
+    }
+
+    function notesToKeys(text, anchorMidi) {
+      let previous = anchorMidi - 1;
+      const midiNotes = text.split(" – ").map((note) => {
+        const pitch = pitchClasses[note];
+        let midi = anchorMidi + ((pitch - (anchorMidi % 12) + 12) % 12);
+        while (midi <= previous) midi += 12;
+        previous = midi;
+        return midi;
+      });
+      const shift = Math.max(...midiNotes) > 72 ? -12 : 0;
+      return midiNotes.map((midi) => `${pitchNames[(midi + shift) % 12]}${Math.floor((midi + shift) / 12) - 1}`);
+    }
+
+    function activeChord() {
+      return window.CHORD_DATABASE[chordKey()];
+    }
+
+    function recordsToDatabase(records) {
+      const required = ["Chord", "Type", "Root", "Left_151", "Left_15", "Left_1", "Right_351", "Right_513", "Right_135"];
+      if (!Array.isArray(records) || records.length !== 60 || records.some((record) => required.some((field) => !record[field]))) return null;
+      const database = Object.fromEntries(records.map((record) => [record.Chord, {
+        chord: record.Chord,
+        type: record.Type,
+        root: record.Root,
+        left: { "151": record.Left_151, "15": record.Left_15, "1": record.Left_1 },
+        right: { "351": record.Right_351, "513": record.Right_513, "135": record.Right_135 }
+      }]));
+      return Object.keys(database).length === 60 ? database : null;
+    }
+
+    async function loadRemoteDatabase() {
+      const url = window.APP_CONFIG?.GOOGLE_SHEETS_API_URL?.trim();
+      if (!url) return false;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Remote database request failed");
+        const payload = await response.json();
+        const database = recordsToDatabase(payload.chords);
+        if (!payload.ok || !database || !database[chordKey()]) throw new Error("Remote database validation failed");
+        window.CHORD_DATABASE = database;
+        document.querySelector("#chord-options").innerHTML = Object.keys(database).map((chord) => `<option value="${chord}"></option>`).join("");
+        render();
+        return true;
+      } catch (error) {
+        console.info("Using Local Fallback Database.");
+        return false;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    function findChord(query) {
+      const compact = query.trim().replace(/\s+/g, "").replaceAll("♯", "#").replaceAll("♭", "b");
+      const match = compact.match(/^([A-Ga-g])([#b]?)(.*)$/);
+      if (!match) return null;
+      const root = `${match[1].toUpperCase()}${match[2]}`;
+      const suffix = match[3].toLowerCase();
+      const suffixType = { "": "Major", m: "Minor", "7": "Dominant 7", m7: "Minor 7", maj7: "Major 7" };
+      const type = suffixType[suffix];
+      if (!type) return null;
+      const key = `${root}${typeSuffix[type]}`;
+      return window.CHORD_DATABASE[key] || null;
+    }
+
+    function loadChordFromSearch() {
+      const input = document.querySelector("#chord-query");
+      const chord = findChord(input.value);
+      const message = document.querySelector("#search-message");
+      if (!chord) {
+        message.textContent = "目前資料庫沒有這個 Chord";
+        return false;
+      }
+      state.root = chord.root;
+      state.type = chord.type;
+      input.value = chord.chord;
+      message.textContent = "";
+      render();
+      return true;
+    }
+
+    function render() {
+      const chord = activeChord();
+      const leftText = chord.left[state.left];
+      const rightText = chord.right[state.right];
+      document.querySelector("#chord-name").textContent = chord.chord;
+      document.querySelector("#left-notes").textContent = leftText;
+      document.querySelector("#right-notes").textContent = rightText;
+
+      document.querySelectorAll("button[data-hand]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(state[button.dataset.hand] === button.dataset.mode));
+      });
+      document.querySelectorAll("button[data-root]").forEach((button) => button.setAttribute("aria-pressed", String(state.root === button.dataset.root)));
+      document.querySelectorAll("button[data-type]").forEach((button) => button.setAttribute("aria-pressed", String(state.type === button.dataset.type)));
+
+      document.querySelectorAll(".key").forEach((key) => key.classList.remove("left-active", "right-active"));
+      notesToKeys(leftText, 36).forEach((name) => document.querySelector(`[data-key="${name}"]`)?.classList.add("left-active"));
+      const rightAnchors = { "351": 60, "513": 53, "135": 57 };
+      notesToKeys(rightText, rightAnchors[state.right]).forEach((name) => document.querySelector(`[data-key="${name}"]`)?.classList.add("right-active"));
+    }
+
+    document.querySelectorAll("button[data-hand]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state[button.dataset.hand] = button.dataset.mode;
+        render();
+      });
+    });
+
+    document.querySelectorAll("button[data-root]").forEach((button) => {
+      button.addEventListener("click", () => { state.root = button.dataset.root; render(); });
+    });
+
+    document.querySelectorAll("button[data-type]").forEach((button) => {
+      button.addEventListener("click", () => { state.type = button.dataset.type; render(); });
+    });
+
+    document.querySelector("#chord-search").addEventListener("submit", (event) => {
+      event.preventDefault();
+      loadChordFromSearch();
+    });
+    document.querySelector("#chord-query").addEventListener("change", loadChordFromSearch);
+    document.querySelector("#chord-options").innerHTML = Object.keys(window.CHORD_DATABASE).map((chord) => `<option value="${chord}"></option>`).join("");
+
+    render();
+    loadRemoteDatabase();
+  </script>
+</body>
+</html>
