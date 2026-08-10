@@ -43,6 +43,63 @@
       letter-spacing: -0.04em;
     }
 
+    .view-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-width: 420px;
+      margin: 0 auto 18px;
+      padding: 5px;
+      background: #dbe3ec;
+      border-radius: 17px;
+    }
+
+    .view-tabs button { min-height: 50px; border: 0; background: transparent; }
+    .view-tabs button[aria-pressed="true"] { color: #fff; background: var(--ink); }
+
+    .practice-panel {
+      margin-bottom: 14px;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgb(15 23 42 / 0.08);
+    }
+
+    .practice-section + .practice-section { margin-top: 15px; }
+    .practice-label { margin: 0 0 9px; font-size: 16px; font-weight: 850; }
+    .practice-key-buttons, .progression-buttons { display: grid; gap: 7px; }
+    .practice-key-buttons { grid-template-columns: repeat(6, 1fr); }
+    .progression-buttons { grid-template-columns: repeat(3, 1fr); }
+    .practice-panel button { min-height: 48px; font-size: 16px; }
+    .practice-panel button[aria-pressed="true"] { color: #fff; background: var(--ink); border-color: var(--ink); }
+    .progression-buttons button { line-height: 1.25; }
+    .progression-buttons small { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; }
+
+    .practice-sequence {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .practice-sequence button {
+      min-width: 0;
+      padding-inline: 4px;
+      font-size: clamp(18px, 4vw, 24px);
+      border-width: 3px;
+    }
+
+    .practice-sequence button.active {
+      color: var(--ink);
+      background: #fbbf24;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px #fef3c7;
+    }
+
+    .sequence-arrow { color: var(--muted); font-size: 20px; font-weight: 900; }
+    .practice-nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 12px; }
+    .practice-nav button { min-height: 54px; color: #fff; background: var(--ink); border-color: var(--ink); }
+
     .chord-picker {
       margin-top: 14px;
       padding: 16px;
@@ -273,10 +330,11 @@
       main { padding-inline: 12px; }
       h1 { margin-bottom: 16px; }
       .hands { grid-template-columns: 1fr; gap: 12px; }
+      .practice-key-buttons { grid-template-columns: repeat(4, 1fr); }
       .root-buttons { grid-template-columns: repeat(4, 1fr); }
       .type-buttons { grid-template-columns: repeat(5, 1fr); }
       .chord-picker button { min-height: 50px; padding-inline: 3px; font-size: 15px; }
-      .hand-card, .keyboard-card, .quick-panel, .chord-picker { border-radius: 17px; }
+      .hand-card, .keyboard-card, .quick-panel, .chord-picker, .practice-panel { border-radius: 17px; }
       .hand-card { padding: 15px; }
       .notes { min-height: 58px; }
       .keyboard-card { padding: 15px 10px 10px; }
@@ -295,9 +353,14 @@
 </head>
 <body>
   <main>
+    <nav class="view-tabs" aria-label="功能模式">
+      <button type="button" data-view="chord" aria-pressed="true">Chord</button>
+      <button type="button" data-view="practice" aria-pressed="false">練習</button>
+    </nav>
+
     <h1 id="chord-name">C</h1>
 
-    <section class="quick-panel" aria-labelledby="search-title">
+    <section class="quick-panel chord-only" aria-labelledby="search-title">
       <h2 id="search-title">快速輸入 Chord</h2>
       <form class="quick-search" id="chord-search" role="search">
         <input id="chord-query" list="chord-options" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入 Chord，例如 Bm7" aria-label="快速輸入 Chord">
@@ -305,6 +368,42 @@
         <datalist id="chord-options"></datalist>
       </form>
       <div class="search-message" id="search-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="practice-panel" id="practice-panel" aria-label="Progression 練習" hidden>
+      <div class="practice-section">
+        <p class="practice-label">Key</p>
+        <div class="practice-key-buttons" role="group" aria-label="Practice Key">
+          <button type="button" data-practice-key="C" aria-pressed="true">C</button>
+          <button type="button" data-practice-key="C#" aria-pressed="false">C#</button>
+          <button type="button" data-practice-key="D" aria-pressed="false">D</button>
+          <button type="button" data-practice-key="Eb" aria-pressed="false">Eb</button>
+          <button type="button" data-practice-key="E" aria-pressed="false">E</button>
+          <button type="button" data-practice-key="F" aria-pressed="false">F</button>
+          <button type="button" data-practice-key="F#" aria-pressed="false">F#</button>
+          <button type="button" data-practice-key="G" aria-pressed="false">G</button>
+          <button type="button" data-practice-key="Ab" aria-pressed="false">Ab</button>
+          <button type="button" data-practice-key="A" aria-pressed="false">A</button>
+          <button type="button" data-practice-key="Bb" aria-pressed="false">Bb</button>
+          <button type="button" data-practice-key="B" aria-pressed="false">B</button>
+        </div>
+      </div>
+      <div class="practice-section">
+        <p class="practice-label">Progression</p>
+        <div class="progression-buttons" role="group" aria-label="Progression">
+          <button type="button" data-progression="1564" aria-pressed="true">1564<small>1 → 5 → 6 → 4</small></button>
+          <button type="button" data-progression="1645" aria-pressed="false">1645<small>1 → 6 → 4 → 5</small></button>
+          <button type="button" data-progression="6415" aria-pressed="false">6415<small>6 → 4 → 1 → 5</small></button>
+        </div>
+      </div>
+      <div class="practice-section">
+        <p class="practice-label">Chord Sequence</p>
+        <div class="practice-sequence" id="practice-sequence"></div>
+        <div class="practice-nav">
+          <button type="button" id="practice-prev">← 上一個</button>
+          <button type="button" id="practice-next">下一個 →</button>
+        </div>
+      </div>
     </section>
 
     <section class="hands" aria-label="左右手選擇">
@@ -339,7 +438,7 @@
       </div>
     </section>
 
-    <details class="chord-picker">
+    <details class="chord-picker chord-only">
       <summary>Root / Type 選擇</summary>
       <div class="picker-group root-buttons" role="group" aria-label="選擇 Root">
         <button type="button" data-root="C" aria-pressed="true">C</button>
@@ -368,13 +467,29 @@
   <script src="chord-data.js"></script>
   <script src="app-config.js"></script>
   <script>
-    const state = { root: "C", type: "Major", left: "151", right: "351" };
+    const state = { view: "chord", root: "C", type: "Major", left: "151", right: "351" };
+    const practiceState = { key: "C", progression: "1564", index: 0 };
     const whitePattern = ["C", "D", "E", "F", "G", "A", "B"];
     const blackAfter = { C: "C#", D: "D#", F: "F#", G: "G#", A: "A#" };
     const pitchClasses = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, Fb: 4, "E#": 5, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11, "B#": 0 };
     const pitchNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const blackLabels = { "C#": "C#/Db", "D#": "D#/Eb", "F#": "F#/Gb", "G#": "G#/Ab", "A#": "A#/Bb" };
     const typeSuffix = { Major: "", Minor: "m", "Dominant 7": "7", "Minor 7": "m7", "Major 7": "maj7" };
+    const practiceProgressions = { "1564": [1, 5, 6, 4], "1645": [1, 6, 4, 5], "6415": [6, 4, 1, 5] };
+    const majorKeyDegrees = {
+      C: { 1: "C", 4: "F", 5: "G", 6: "Am" },
+      "C#": { 1: "C#", 4: "F#", 5: "Ab", 6: "Bbm" },
+      D: { 1: "D", 4: "G", 5: "A", 6: "Bm" },
+      Eb: { 1: "Eb", 4: "Ab", 5: "Bb", 6: "Cm" },
+      E: { 1: "E", 4: "A", 5: "B", 6: "C#m" },
+      F: { 1: "F", 4: "Bb", 5: "C", 6: "Dm" },
+      "F#": { 1: "F#", 4: "B", 5: "C#", 6: "Ebm" },
+      G: { 1: "G", 4: "C", 5: "D", 6: "Em" },
+      Ab: { 1: "Ab", 4: "C#", 5: "Eb", 6: "Fm" },
+      A: { 1: "A", 4: "D", 5: "E", 6: "F#m" },
+      Bb: { 1: "Bb", 4: "Eb", 5: "F", 6: "Gm" },
+      B: { 1: "B", 4: "E", 5: "F#", 6: "Abm" }
+    };
     const keyboard = document.querySelector("#keyboard");
     const whiteKeys = document.createElement("div");
     whiteKeys.className = "white-keys";
@@ -420,6 +535,35 @@
 
     function activeChord() {
       return window.CHORD_DATABASE[chordKey()];
+    }
+
+    function practiceSequence() {
+      return practiceProgressions[practiceState.progression].map((degree) => majorKeyDegrees[practiceState.key][degree]);
+    }
+
+    function selectChordByName(chordName) {
+      const chord = window.CHORD_DATABASE[chordName];
+      if (!chord) return false;
+      state.root = chord.root;
+      state.type = chord.type;
+      return true;
+    }
+
+    function selectPracticeChord(index) {
+      const sequence = practiceSequence();
+      practiceState.index = (index + sequence.length) % sequence.length;
+      selectChordByName(sequence[practiceState.index]);
+      render();
+    }
+
+    function renderPractice() {
+      const sequence = practiceSequence();
+      document.querySelectorAll("button[data-practice-key]").forEach((button) => button.setAttribute("aria-pressed", String(practiceState.key === button.dataset.practiceKey)));
+      document.querySelectorAll("button[data-progression]").forEach((button) => button.setAttribute("aria-pressed", String(practiceState.progression === button.dataset.progression)));
+      document.querySelector("#practice-sequence").innerHTML = sequence.map((chord, index) => {
+        const button = `<button type="button" data-practice-index="${index}" class="${index === practiceState.index ? "active" : ""}" aria-current="${index === practiceState.index ? "true" : "false"}">${chord}</button>`;
+        return index < sequence.length - 1 ? `${button}<span class="sequence-arrow" aria-hidden="true">→</span>` : button;
+      }).join("");
     }
 
     function recordsToDatabase(records) {
@@ -495,6 +639,11 @@
       document.querySelector("#left-notes").textContent = leftText;
       document.querySelector("#right-notes").textContent = rightText;
 
+      document.querySelectorAll("button[data-view]").forEach((button) => button.setAttribute("aria-pressed", String(state.view === button.dataset.view)));
+      document.querySelectorAll(".chord-only").forEach((element) => { element.hidden = state.view !== "chord"; });
+      document.querySelector("#practice-panel").hidden = state.view !== "practice";
+      if (state.view === "practice") renderPractice();
+
       document.querySelectorAll("button[data-hand]").forEach((button) => {
         button.setAttribute("aria-pressed", String(state[button.dataset.hand] === button.dataset.mode));
       });
@@ -521,6 +670,35 @@
     document.querySelectorAll("button[data-type]").forEach((button) => {
       button.addEventListener("click", () => { state.type = button.dataset.type; render(); });
     });
+
+    document.querySelectorAll("button[data-view]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.view = button.dataset.view;
+        if (state.view === "practice") selectPracticeChord(practiceState.index);
+        else render();
+      });
+    });
+
+    document.querySelectorAll("button[data-practice-key]").forEach((button) => {
+      button.addEventListener("click", () => {
+        practiceState.key = button.dataset.practiceKey;
+        selectPracticeChord(0);
+      });
+    });
+
+    document.querySelectorAll("button[data-progression]").forEach((button) => {
+      button.addEventListener("click", () => {
+        practiceState.progression = button.dataset.progression;
+        selectPracticeChord(0);
+      });
+    });
+
+    document.querySelector("#practice-sequence").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-practice-index]");
+      if (button) selectPracticeChord(Number(button.dataset.practiceIndex));
+    });
+    document.querySelector("#practice-prev").addEventListener("click", () => selectPracticeChord(practiceState.index - 1));
+    document.querySelector("#practice-next").addEventListener("click", () => selectPracticeChord(practiceState.index + 1));
 
     document.querySelector("#chord-search").addEventListener("submit", (event) => {
       event.preventDefault();

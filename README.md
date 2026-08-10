@@ -18,6 +18,8 @@ Piano Chord Assistant 是一個可直接在手機、平板及電腦瀏覽器使�
 - iPhone、iPad、Mac 響應式顯示
 - 內置 Local Fallback Database
 - 可選 Google Sheets 只讀資料更新
+- Practice Mode：12 個 Major Keys、1564、1645、6415
+- Progression Chord 直接選擇及循環上一個／下一個
 
 ## 主要檔案
 
